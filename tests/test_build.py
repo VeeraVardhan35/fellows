@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import add_fellow  # noqa: E402
 import build  # noqa: E402
 
+
 VALID = """\
 github: test-fellow
 name: Test Fellow
@@ -90,3 +91,19 @@ def test_add_fellow_builds_an_entry_without_consent():
     )
     assert entry["consent"] is False
     assert entry["links"] == {"website": "https://example.com"}
+
+
+@pytest.mark.parametrize(
+    "languages, expected",
+    [
+        (["python", "Python", "PYTHON"], ["Python"]),
+        (["js", "JavaScript"], ["JavaScript"]),
+        (["ts", "TypeScript"], ["TypeScript"]),
+        (["cpp", "C++"], ["C++"]),
+        (["java", "JAVA"], ["Java"]),
+    ],
+)
+def test_normalizes_language_names(languages, expected):
+    assert build.normalize_languages(languages) == expected
+
+

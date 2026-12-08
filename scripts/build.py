@@ -21,6 +21,28 @@ from urllib.parse import urlparse
 import yaml
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+LANGUAGE_ALIASES = {
+    "python": "Python",
+    "py": "Python",
+    "javascript": "JavaScript",
+    "js": "JavaScript",
+    "typescript": "TypeScript",
+    "ts": "TypeScript",
+    "c++": "C++",
+    "cpp": "C++",
+    "c#": "C#",
+    "c": "C",
+    "java": "Java",
+    "go": "Go",
+    "golang": "Go",
+    "rust": "Rust",
+    "ruby": "Ruby",
+    "php": "PHP",
+    "swift": "Swift",
+    "kotlin": "Kotlin",
+}
+
+
 ROOT = Path(__file__).resolve().parent.parent
 FELLOWS_DIR = ROOT / "fellows"
 PHOTOS_DIR = ROOT / "photos"
@@ -67,6 +89,35 @@ def is_https_link(value: str) -> bool:
     return parsed.scheme == "https" and bool(parsed.netloc)
 
 
+
+
+def normalize_languages(languages: list) -> list[str]:
+    """Normalise language names, remove duplicates and keep at most six."""
+    result = []
+    seen = set()
+
+    for language in languages:
+        name = str(language).strip()
+
+        if not name:
+            continue
+
+        normalised = LANGUAGE_ALIASES.get(name.casefold(), name)
+
+        key = normalised.casefold()
+
+        if key in seen:
+            continue
+
+        seen.add(key)
+        result.append(normalised)
+
+        if len(result) == 6:
+            break
+
+    return result
+
+
 def parse_fellow(path: Path) -> Fellow | None:
     """Read one fellow file. Returns None when the fellow hasn't consented."""
     try:
@@ -106,6 +157,7 @@ def parse_fellow(path: Path) -> Fellow | None:
     languages = data.get("languages") or []
     if not isinstance(languages, list):
         raise FellowError(f"{path.name}: languages should be a list, like [Python, JavaScript]")
+    languages = normalize_languages(languages)
 
     return Fellow(
         github=github,
@@ -113,7 +165,7 @@ def parse_fellow(path: Path) -> Fellow | None:
         cohort=str(data["cohort"]).strip(),
         bio=str(data["bio"]).strip(),
         photo=str(data.get("photo") or "").strip(),
-        languages=[str(lang).strip() for lang in languages if str(lang).strip()],
+        languages=languages,
         links=clean_links,
         testimonial=str(data.get("testimonial") or "").strip(),
     )
